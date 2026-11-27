@@ -1,8 +1,8 @@
 import sqlite3
 file="task.db"
 def connec():
-  conn=sqlite3.connect("file")
-  conn.row_factory=sqlite3.Row()
+  conn=sqlite3.connect(file)
+  conn.row_factory=sqlite3.Row
   conn.execute("pragma foreign_keys=on ;")
   return conn
 def make_tb():
@@ -19,11 +19,13 @@ def add_data(title:str,task:str):
      return True 
    except sqlite3.Error as e :
       print(f"database error : {e}")
+      return False
 def all_tasks():
     conn=connec()
     
     cursor=conn.execute("select * from task_tb where task_done=?  ",(False,))
     rows=[dict(row) for row in cursor.fetchall()]
+    conn.close()
     return rows
 
 def one_task(id:int):
@@ -31,6 +33,7 @@ def one_task(id:int):
 
     cursor=conn.execute("select * from task_tb where  id=? and task_done=? ",(id,False))
     row= cursor.fetchone()
+    conn.close()
     return dict(row) if row else None
     
 def delete1(id:int):
@@ -67,7 +70,7 @@ def show_d():
 def upd(id:int,task:str):
    with connec() as conn:
     
-    cursor=conn.execute("update task_tb set task=? where id=?",(id,task))
+    cursor=conn.execute("update task_tb set task=? where id=?",(task,id))
     update=cursor.rowcount>0
     conn.close()
     return update
