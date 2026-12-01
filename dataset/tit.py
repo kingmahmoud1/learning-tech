@@ -1,6 +1,8 @@
 import pandas as pd 
 import sqlite3
+import seaborn as sns
 import matplotlib.pyplot as plt
+import plotly.express as px
 # 1. نعمل اتصال بقاعدة البيانات ونرفع فيها الداتا الأصلية
 conn=sqlite3.connect("m.db") 
 df=pd.read_csv("titanic.txt")
@@ -24,12 +26,24 @@ df=df[df["Age"]>0]  # ده بنشيل اي عمر بالسالب ولكن في �
 df=df.dropna(subset=["Embarked"]) # بيشيل الصفوف الفاضيه الي االعمود ده فها فاضيه
 # ده رسم بياني بيوضح العلاقات بين المتغيرات لو احتجناه
 survival_by_gender = df.groupby("gender")["Survived"].mean()
+sns.boxplot(data=df, x="Pclass", y="ticket_price")
+plt.title("Ticket Price Distribution & Outliers by Class")
+#plt.show()
+sns.heatmap(df.isnull(), cbar=False)
+plt.title("Missing Values Map")
+#plt.show()
+sns.barplot(data=df, x="gender", y="Survived", hue="Pclass")
+plt.title("Survival Rate by Gender and Class")
+#plt.show()
 
-survival_by_gender.plot(kind="bar", color=["pink", "blue"])
-plt.title("Survival Rate by Gender") 
-plt.xlabel("Gender")                
-plt.ylabel("Survival Rate")  
-plt.show()                        
+# survival_by_gender.plot(kind="bar", color=["pink", "blue"])
+# plt.title("Survival Rate by Gender") 
+# plt.xlabel("Gender")                
+# plt.ylabel("Survival Rate")  
+# plt.show()          
+fig = px.histogram(df, x="Age", color="Survived", nbins=20,
+                   title="Interactive Age vs Survival Distribution")
+fig.show()              
 # data reproccing نخلي الداتا معظمها ارقام وايضا نوحد النظام العددي لارقام
 df["sex_code"]=df["gender"].map({"male":0,"female":1})
 df["fare_normalized"]=df["ticket_price"]/df["ticket_price"].max()
