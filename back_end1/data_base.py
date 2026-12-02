@@ -8,13 +8,13 @@ def connec():
 def make_tb():
   with connec() as conn:
    conn.execute("create table if not exists users (user_id integer primary key AUTOINCREMENT,user_name text  unique not null,password text not null )")
-   conn.execute("create table if not exists task_tb (id integer primary key AUTOINCREMENT,title   not null,task  not null,task_done bool default 0  ,user_key integer,foreign key (user_key) references users(user_id),unique(title,user_key))")
+   conn.execute("create table if not exists task_tb (id integer primary key AUTOINCREMENT,title   not null,task  not null,task_done bool default 0  ,user_key integer,foreign key (user_key) references users(user_id),UNIQUE(title, user_key))")
    conn.execute("create table if not exists done_task (id_d integer primary key AUTOINCREMENT,id_connect integer, foreign key (id_connect)  references task_tb (id) on delete cascade)")
 def add_acc(name:str,password):
    try:
       with connec() as conn:
-         conn.execute("insert or ignore into users (user_name,password) values(?,?)",(name,password))
-         conn.close()
+         conn.execute("insert  into users (user_name,password) values(?,?)",(name,password))
+      
          return True
    except sqlite3.Error as e:
        print(f"database error : {e}")
@@ -23,14 +23,15 @@ def add_acc(name:str,password):
 def login(user_name:str,password):
    conn=connec()
    cursor=conn.execute("select user_id from users where user_name=? and password=?",(user_name,password))
-   rows=[dict(row)for row in cursor.fetchone()]
-   return rows
+   rows=cursor.fetchone()
+   conn.close()
+   return dict(rows) if rows else None
 def add_data(title:str,task:str ,id:int):
    try:
      with connec() as conn:
-      conn.execute("insert into task_tb (title,task,user_key) values(?,?,?)on conflict (title) do update set task=excluded.task",(title,task,id))
+      conn.execute("insert into task_tb (title,task,user_key) values(?,?,?)on conflict (title, user_key) do update set task=excluded.task",(title,task,id))
      
-     conn.close()
+     
      return True 
    except sqlite3.Error as e :
       print(f"database error : {e}")
@@ -59,7 +60,7 @@ def delete1(id:int,user_id):
 def d_task(id:int,user):
     try:
        with connec() as conn:
-                cursor=conn.execute("update task_tb set task_done=? where id=? and user_key",(True,id,user))
+                cursor=conn.execute("update task_tb set task_done=? where id=? and user_key=?",(True,id,user))
                 if cursor.rowcount==0:
                    conn.close()
                    return False
