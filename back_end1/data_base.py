@@ -62,10 +62,10 @@ def d_task(id:int,user):
        with connec() as conn:
                 cursor=conn.execute("update task_tb set task_done=? where id=? and user_key=?",(True,id,user))
                 if cursor.rowcount==0:
-                   conn.close()
+                  
                    return False
                 conn.execute("insert into done_task (id_connect) values (?)",(id,))
-                conn.close()
+                
                 return True
     except sqlite3.Error as e :
        print(f"database error :{e}")   
