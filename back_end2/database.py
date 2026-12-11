@@ -1,4 +1,5 @@
 import sqlite3
+import bcrypt
 file="shop.db"
 def connect():
     conn=sqlite3.connect(file)
@@ -40,7 +41,8 @@ def mk_tb():
 def signup(user_name:str,password:str,type:str):
     with connect() as conn :
         try :
-            conn.execute("insert into users (user_name,password,type)values(?,?,?)",(user_name,password,type))
+            hashed_pw = bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
+            conn.execute("insert into users (user_name,password,type)values(?,?,?)",(user_name,hashed_pw,type))
             return True
         except sqlite3.Error as e:
          print(f"erroe {e}")

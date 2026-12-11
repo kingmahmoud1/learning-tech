@@ -1,15 +1,30 @@
-from fastapi import FastAPI , HTTPException 
+from fastapi import FastAPI , HTTPException ,Depends 
 from pydantic import BaseModel
 import database
 app=FastAPI()
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 
+@app.get("/")
+def home():
+    return FileResponse("index.html")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
     allow_methods=["*"],
     allow_headers=["*"],
 )
+def check_seller(id):
+   user_check=database.get_type(id)
+   if user_check!="seller":
+      raise HTTPException(status_code=403)
+   return id
+def check_cus(id):
+   user_check=database.get_type(id)
+   if user_check!="customer":
+      raise HTTPException(status_code=403)
+   return id
+
 database.mk_tb()
 class signup(BaseModel):
     user_name:str
@@ -41,52 +56,47 @@ def login1(data:login):
 @app.get("/all_products/{id}")
 def all_data(id):
    b=database.all_product(id)
-   if not b:
-      raise HTTPException(status_code=404)
+   
    return b
-@app.put("/change_price/{id}/{type}")
-def chang_price(id,data:product_data,type):
- if type=="seller":
+@app.put("/change_price/{id}")
+def chang_price(data:product_data,id=Depends(check_seller)):
+ 
    c=database.change_price(data.price,id,data.id_p)
    if not c:
       raise HTTPException(status_code=404)
    return c
- else:
-    raise HTTPException(status_code=403)
  
-@app.put("/change_amount/{id}/{type}")
-def change_price(id,data:product_data,type):
- if type=="seller":
+ 
+@app.put("/change_amount/{id}")
+def change_price(data:product_data,type,id=Depends(check_seller)):
+
    d=database.change_amount(data.amount,id,data.id_p)
    if not d:
       raise HTTPException(status_code=404)
    return d
- else:
-    raise HTTPException(status_code=403)
-@app.put("/buy/{id}/{type}")
-def buy_bro(id,type,data:buy):
- if type=="customer":
+
+@app.put("/buy/{id}")
+def buy_bro(type,data:buy,id=Depends(check_cus)):
+
    y=database.buy(data.product_inf,data.amount,id)
    if not y:
       raise HTTPException(status_code=404)
    return y
- else:
-    raise HTTPException(status_code=403)
-@app.get("/sellershow/{id}/{type}")
-def seller(id,type):
- if type=="seller":
+
+@app.get("/sellershow/{id}")
+def seller(type,id=Depends(check_cus)):
+ 
    m=database.seller(id)
    if not m :
       raise HTTPException(status_code=404)
    return m
- else:
-    raise HTTPException(status_code=403)
-@app.post("/addpr/{id}/{type}")
-def add(id,data:product_data,type):
-  if type=="seller":
+ 
+@app.post("/addpr/{id}")
+def add(data:product_data,type,id=Depends(check_seller)):
+  
     o=database.add_p(data.name,data.price,data.amount,id)
     if not o:
        raise HTTPException(satus_code=404)
-  else:
-     raise HTTPException(status_code=403)
+    return o
+
     
